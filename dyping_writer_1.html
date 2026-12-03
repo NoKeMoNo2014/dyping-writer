@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dyping Writer - 爆裂ヴィンテージ日記帳</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for authentic vintage typewriter feel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Zen+Old+Mincho:wght@700;900&family=Special+Elite&family=Bungee&family=Black+Ops+One&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --paper-color: #f7f2df;
+            --paper-edge: #d8cba8;
+            --ink-color: #1a1615;
+            --ink-opacity: 1.0;
+        }
+
+        body {
+            font-family: 'Courier Prime', 'Special Elite', 'Zen Old Mincho', monospace;
+            background: radial-gradient(circle at center, #241c19 0%, #0d0a09 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        /* 画面シェイクエフェクト */
+        .shake-light {
+            animation: shake 0.08s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        .shake-heavy {
+            animation: violent-shake 0.35s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        .shake-ear-destroyer {
+            animation: insane-shake 0.4s cubic-bezier(.1,.9,.2,1) both;
+            filter: contrast(180%) saturate(180%) hue-rotate(15deg);
+        }
+
+        @keyframes shake {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            20% { transform: translate(-3px, 2px) rotate(-0.5deg); }
+            40% { transform: translate(3px, -2px) rotate(0.5deg); }
+            60% { transform: translate(-2px, -1px) rotate(-0.3deg); }
+            80% { transform: translate(2px, 2px) rotate(0.3deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        @keyframes violent-shake {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            10% { transform: translate(-10px, -12px) rotate(-1.5deg) scale(1.02); }
+            25% { transform: translate(12px, 8px) rotate(1.2deg) scale(0.99); }
+            40% { transform: translate(-8px, 10px) rotate(-1deg); }
+            55% { transform: translate(7px, -6px) rotate(0.8deg); }
+            70% { transform: translate(-4px, 4px) rotate(-0.5deg); }
+            85% { transform: translate(3px, -2px) rotate(0.2deg); }
+            100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+        }
+
+        @keyframes insane-shake {
+            0% { transform: translate(0, 0) scale(1); }
+            15% { transform: translate(-24px, 18px) rotate(-3deg) scale(1.06); }
+            30% { transform: translate(26px, -22px) rotate(3deg) scale(0.95); }
+            50% { transform: translate(-18px, -12px) rotate(-2deg) scale(1.04); }
+            70% { transform: translate(14px, 16px) rotate(1.5deg); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+
+        /* 改行時の閃光 */
+        .flash-effect {
+            animation: carriage-flash 0.4s ease-out;
+        }
+        @keyframes carriage-flash {
+            0% { background-color: rgba(255, 235, 150, 0.55); }
+            100% { background-color: transparent; }
+        }
+
+        /* 紙のテクスチャとシワ表現 */
+        .paper-sheet {
+            background-color: var(--paper-color);
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(255,255,255,0.4) 0%, rgba(200,180,140,0.2) 100%),
+                repeating-linear-gradient(transparent, transparent 31px, rgba(160, 140, 110, 0.25) 32px);
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.8),
+                0 0 0 1px var(--paper-edge),
+                inset 0 0 80px rgba(150, 120, 80, 0.25);
+            transition: transform 0.12s ease-out;
+            transform-origin: center top;
+        }
+
+        /* キャリッジ移動ラッパー */
+        .carriage-track-wrapper {
+            width: 100%;
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+        }
+        #carriage-assembly {
+            transition: transform 0.08s ease-out;
+            will-change: transform;
+        }
+        #carriage-assembly.carriage-returning {
+            transition: transform 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+        }
+
+        /* 破棄時の紙クズアニメーション */
+        .crumple-away {
+            animation: crumple-anim 0.8s cubic-bezier(0.6, -0.28, 0.735, 0.045) forwards;
+        }
+        @keyframes crumple-anim {
+            0% { transform: scale(1) rotate(0deg); filter: blur(0px); opacity: 1; }
+            40% { transform: scale(0.6) rotate(15deg); filter: contrast(200%); opacity: 0.9; }
+            100% { transform: scale(0.05) translate(200px, 800px) rotate(90deg); opacity: 0; }
+        }
+
+        /* テキストエリアのタイプライター風文字打ち */
+        .typewriter-textarea {
+            font-family: 'Courier Prime', 'Special Elite', monospace;
+            line-height: 32px;
+            color: var(--ink-color);
+            opacity: var(--ink-opacity);
+            caret-color: #b91c1c;
+            resize: none;
+            outline: none;
+            background: transparent;
+            text-shadow: 0.5px 0.5px 0.5px rgba(0,0,0,0.18);
+            letter-spacing: 0.04em;
+        }
+
+        /* スタンプ風ヘッダー */
+        .stamp-box {
+            border: 3px dashed #8b1d1d;
+            color: #8b1d1d;
+            transform: rotate(-2deg);
+            display: inline-block;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        /* 飛び散るインクや活字破片パーティクル */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            font-weight: bold;
+            font-family: monospace;
+            animation: particle-fly 0.55s ease-out forwards;
+        }
+        @keyframes particle-fly {
+            0% { transform: translate(0, 0) scale(1.4) rotate(0deg); opacity: 1; }
+            100% { transform: translate(var(--dx), var(--dy)) scale(0.3) rotate(var(--rot)); opacity: 0; }
+        }
+
+        /* ✕ 赤インクスタンプ */
+        .typo-stamp {
+            position: absolute;
+            color: #dc2626;
+            font-size: 32px;
+            font-weight: 900;
+            font-family: 'Courier Prime', sans-serif;
+            pointer-events: none;
+            animation: stamp-slam 0.65s cubic-bezier(0.1, 1.4, 0.3, 1) forwards;
+            filter: drop-shadow(2px 2px 0px rgba(0,0,0,0.4));
+            z-index: 35;
+        }
+        @keyframes stamp-slam {
+            0% { transform: scale(3) rotate(-25deg); opacity: 0; }
+            50% { transform: scale(1.1) rotate(var(--stamp-rot)); opacity: 0.95; }
+            100% { transform: scale(1) rotate(var(--stamp-rot)); opacity: 0.85; }
+        }
+
+        /* キャリッジ（打鍵バー）の左右移動イメージバー */
+        .carriage-roller {
+            background: linear-gradient(180deg, #383331 0%, #171413 50%, #2f2a28 100%);
+            border-bottom: 3px solid #0a0808;
+            box-shadow: inset 0 2px 5px rgba(255,255,255,0.2), 0 5px 15px rgba(0,0,0,0.7);
+        }
+
+        /* リボンのジャム（警告）オーバーレイ */
+        .jammed-banner {
+            animation: pulse-danger 0.5s infinite alternate;
+        }
+        @keyframes pulse-danger {
+            0% { transform: scale(1); box-shadow: 0 0 15px rgba(239,68,68,0.8); }
+            100% { transform: scale(1.02); box-shadow: 0 0 35px rgba(239,68,68,1); }
+        }
+
+        /* スライダーのカスタム装飾 */
+        input[type=range] {
+            accent-color: #dc2626;
+        }
+    </style>
+</head>
+<body id="app-root" class="flex flex-col items-center justify-start p-2 sm:p-6 min-h-screen relative text-neutral-200">
+
+    <!-- フラッシュ演出用レイヤー -->
+    <div id="flash-overlay" class="pointer-events-none fixed inset-0 z-40 transition-colors duration-200"></div>
+
+    <!-- ヘッダー操作パネル -->
+    <header class="w-full max-w-4xl bg-neutral-900/95 border border-neutral-700/80 backdrop-blur rounded-2xl p-4 mb-4 shadow-2xl z-30">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            
+            <!-- アプリ名: Dyping Writer (重厚レトロエンボス) -->
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-red-600 to-amber-900 border-2 border-amber-400 flex items-center justify-center text-2xl font-black shadow-inner shadow-black">
+                    💥
+                </div>
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-black tracking-widest text-amber-200 uppercase flex items-center gap-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" style="font-family: 'Black Ops One', 'Courier Prime', sans-serif;">
+                        Dyping Writer
+                    </h1>
+                    <p class="text-[11px] text-amber-500/80 font-mono tracking-wider font-bold">TYPEWRITER DIARY // HEAVY-DUTY IMPACT MK-VI</p>
+                </div>
+            </div>
+
+            <!-- クソデカ度（音量・衝撃）調整スライダー (Lv.1〜Lv.6) -->
+            <div class="flex flex-col gap-1 bg-neutral-800/90 px-4 py-2 rounded-xl border border-neutral-700/80">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-red-400 flex items-center gap-1">
+                        🔊 クソデカ度:
+                    </span>
+                    <span id="level-display" class="font-mono text-xs font-black text-amber-400">Lv4 (重圧打刻)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input id="obnoxious-slider" type="range" min="1" max="6" value="4" class="w-28 sm:w-36 cursor-pointer">
+                    <span id="lv6-badge" class="hidden text-[10px] font-black bg-red-600 text-white px-1.5 py-0.5 rounded animate-pulse">音割れ注意</span>
+                </div>
+            </div>
+
+            <!-- アクションボタン群 (保存 / 破棄) -->
+            <div class="flex items-center gap-2">
+                <button id="btn-save" title="ローカル保存＆ファイル出力" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 active:scale-95 text-neutral-950 font-bold text-xs flex items-center gap-1.5 transition shadow-lg shadow-amber-900/40">
+                    💾 保存
+                </button>
+                <button id="btn-tear" title="破棄して白紙に戻す" class="px-4 py-2 rounded-xl bg-neutral-800 hover:bg-red-900/80 hover:text-red-200 active:scale-95 border border-neutral-600 text-neutral-300 font-bold text-xs flex items-center gap-1.5 transition">
+                    📜 破棄
+                </button>
+            </div>
+        </div>
+
+        <!-- インクリボン状態 & ジャム警告バー -->
+        <div class="mt-3 pt-3 border-t border-neutral-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-1.5 text-neutral-400 font-mono">
+                    <span>🖤 インクリボン残量:</span>
+                    <div class="w-28 h-2.5 bg-neutral-800 rounded-full overflow-hidden border border-neutral-600">
+                        <div id="ribbon-bar" class="h-full bg-neutral-200 transition-all duration-300" style="width: 100%;"></div>
+                    </div>
+                    <span id="ribbon-text" class="text-[11px] text-neutral-400 font-bold">100%</span>
+                </div>
+                <button id="btn-replace-ribbon" class="px-2 py-0.5 bg-neutral-700 hover:bg-neutral-600 text-neutral-200 rounded text-[10px] font-mono transition">
+                    リボン交換
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="btn-toggle-history" class="text-xs text-amber-400 hover:text-amber-300 underline font-mono flex items-center gap-1">
+                    📂 ローカル保存履歴 (<span id="saved-count-badge">0</span>)
+                </button>
+            </div>
+        </div>
+
+        <!-- 音声起動バナー (AudioContext制約解除) -->
+        <div id="audio-starter-banner" class="mt-3 py-2 px-3 bg-amber-500/10 border border-amber-500/30 rounded-lg flex items-center justify-between text-xs text-amber-200">
+            <span>📢 初回キー入力またはクリックで<b>クソデカ音響エンジン</b>が起動します</span>
+            <button id="btn-enable-audio" class="px-2.5 py-1 bg-amber-500 text-neutral-950 font-bold rounded-md text-[11px] hover:bg-amber-400 transition">
+                音声を即時点火
+            </button>
+        </div>
+    </header>
+
+    <!-- ジャム発生時アラート（物理打刻で復旧） -->
+    <div id="jammed-alert" class="hidden mb-4 p-3 bg-red-700/90 text-white rounded-xl jammed-banner border-2 border-red-400 flex items-center justify-between gap-4 max-w-4xl w-full z-30">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl">⚠️</span>
+            <div>
+                <p class="font-black text-sm tracking-wider">RIBBON JAMMED!（リボンが絡まって詰まりました！）</p>
+                <p class="text-xs text-red-200">キーを狂ったように連打するか、右のレバーを力任せに叩いて直せ！</p>
+            </div>
+        </div>
+        <button id="btn-unjam" class="px-4 py-2 bg-yellow-400 hover:bg-yellow-300 text-black font-black text-xs rounded-lg uppercase tracking-wider shadow-lg active:scale-95 transition">
+            🔨 叩いて直す！ (<span id="jam-hit-counter">3</span>)
+        </button>
+    </div>
+
+    <!-- キャリッジ物理トラック & タイプライター紙ホルダー -->
+    <div class="carriage-track-wrapper w-full max-w-4xl relative">
+        <main id="carriage-assembly" class="w-full flex flex-col items-center relative">
+            
+            <!-- キャリッジローラー（金属シリンダー） -->
+            <div class="w-[96%] sm:w-[94%] h-12 carriage-roller rounded-t-2xl flex items-center justify-between px-6 border-t-2 border-neutral-600 relative">
+                <!-- 歯車・ネジの装飾 -->
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded-full bg-neutral-500 border border-neutral-700 shadow-inner"></div>
+                    <div class="w-2 h-6 bg-neutral-700 rounded-sm"></div>
+                </div>
+                <!-- メジャー目盛り風デザイン -->
+                <div class="text-[10px] font-mono tracking-[0.4em] text-neutral-400 opacity-60 overflow-hidden whitespace-nowrap select-none">
+                    |...10...|...20...|...30...|...40...|...50...|...60...|...70...|...80
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-2 h-6 bg-neutral-700 rounded-sm"></div>
+                    <div class="w-4 h-4 rounded-full bg-neutral-500 border border-neutral-700 shadow-inner"></div>
+                </div>
+            </div>
+
+            <!-- 紙シート本体 (Paper Sheet) -->
+            <div id="paper-element" class="paper-sheet w-full min-h-[580px] p-6 sm:p-12 rounded-b-xl relative flex flex-col transition-all">
+                
+                <!-- 上部の日付スタンプ -->
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6 border-b-2 border-amber-900/20 pb-4">
+                    <div class="stamp-box px-3 py-1 font-mono text-sm tracking-wider">
+                        ★ <span id="current-date-stamp">2026.12.03 RECORD</span> ★
+                    </div>
+                    <div class="text-[11px] font-mono text-amber-900/60 font-bold uppercase tracking-widest">
+                        DYPING WRITER CHASSIS
+                    </div>
+                </div>
+
+                <!-- スタンプ押印コンテナ -->
+                <div id="stamps-container" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+                <!-- 本文入力エリア -->
+                <textarea 
+                    id="typewriter-input" 
+                    class="typewriter-textarea w-full flex-grow text-base sm:text-lg focus:outline-none"
+                    placeholder="キーボードを叩いて今すぐ日記を刻め……ッ！（Enterキーで大爆裂チーン音）"
+                    spellcheck="false"
+                ></textarea>
+
+                <!-- 用紙下部のフッター情報 -->
+                <div class="mt-8 pt-3 border-t border-amber-900/20 flex items-center justify-between text-xs font-mono text-amber-900/70">
+                    <span id="char-counter">0 打刻完了</span>
+                    <span class="italic">※ 全ての打鍵はアプリ内ローカルに自動保存中</span>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ローカル保存履歴スライドパネル (Drawer) -->
+    <div id="history-drawer" class="fixed inset-y-0 right-0 w-80 sm:w-96 bg-neutral-900/98 border-l border-neutral-700 p-6 z-50 transform translate-x-full transition-transform duration-300 shadow-2xl flex flex-col">
+        <div class="flex items-center justify-between pb-4 border-b border-neutral-800">
+            <h2 class="text-base font-bold text-amber-200 flex items-center gap-2">
+                📂 ローカル保存された日記
+            </h2>
+            <button id="btn-close-history" class="text-neutral-400 hover:text-white text-lg">✕</button>
+        </div>
+        <p class="text-[11px] text-neutral-400 mt-2 mb-4 font-mono">
+            保存ボタンを押すたびにこの端末のブラウザ内（localStorage）に記録されます。
+        </p>
+        <div id="history-list" class="flex-grow overflow-y-auto space-y-3 pr-1">
+            <!-- 履歴アイテムがここに挿入されます -->
+        </div>
+        <div class="pt-4 border-t border-neutral-800">
+            <button id="btn-clear-all-history" class="w-full py-2 bg-red-950/60 hover:bg-red-900 text-red-200 border border-red-800/80 rounded-xl text-xs font-bold transition">
+                🗑️ 保存履歴をすべて抹消
+            </button>
+        </div>
+    </div>
+
+    <!-- モーダル・メッセージボックス -->
+    <div id="dialog-box" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-neutral-900 border-2 border-amber-600 text-amber-100 p-6 rounded-2xl max-w-md w-full shadow-2xl text-center">
+            <div id="dialog-icon" class="text-4xl mb-2">📜</div>
+            <h3 id="dialog-title" class="text-lg font-bold mb-2">確認</h3>
+            <p id="dialog-desc" class="text-sm text-neutral-300 mb-6"></p>
+            <div class="flex items-center justify-center gap-3">
+                <button id="dialog-btn-cancel" class="px-4 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-sm font-bold border border-neutral-600 transition">
+                    やめておく
+                </button>
+                <button id="dialog-btn-confirm" class="px-5 py-2 rounded-xl bg-red-700 hover:bg-red-600 text-white text-sm font-bold shadow-lg transition">
+                    実行する
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript ロジック -->
+    <script>
+        /**
+         * Dyping Writer 音響エンジン (Web Audio API)
+         * Lv.6の音割れディストーション（WaveShaperNode）を完全装備
+         */
+        class ObnoxiousAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.isInitialized = false;
+                this.level = 4;
+                this.volumeMultiplier = 1.0;
+                this.distortionNode = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+                this.isInitialized = true;
+            }
+
+            setObnoxiousLevel(level) {
+                this.level = level;
+                if (level === 6) {
+                    // Lv.6: 限界突破・超轟音音割れモード
+                    this.volumeMultiplier = 3.2;
+                } else {
+                    this.volumeMultiplier = 0.4 + (level * 0.3);
+                }
+            }
+
+            // ディストーション（音割れ）カーブ生成
+            makeDistortionCurve(amount = 50) {
+                const k = typeof amount === 'number' ? amount : 50;
+                const n_samples = 44100;
+                const curve = new Float32Array(n_samples);
+                const deg = Math.PI / 180;
+                for (let i = 0; i < n_samples; ++i) {
+                    const x = (i * 2) / n_samples - 1;
+                    curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
+                }
+                return curve;
+            }
+
+            // 出力チェーン（Lv.6時はディストーションノード経由で音割れ）
+            connectOutput(sourceNode) {
+                if (this.level === 6) {
+                    const shaper = this.ctx.createWaveShaper();
+                    shaper.curve = this.makeDistortionCurve(180);
+                    shaper.oversample = 'none'; // 音割れ・エイリアシングを意図的に強調
+                    
+                    const hardLimiter = this.ctx.createGain();
+                    hardLimiter.gain.value = 1.4;
+
+                    sourceNode.connect(shaper);
+                    shaper.connect(hardLimiter);
+                    hardLimiter.connect(this.ctx.destination);
+                } else {
+                    sourceNode.connect(this.ctx.destination);
+                }
+            }
+
+            createNoiseBuffer(duration = 0.1) {
+                const bufferSize = this.ctx.sampleRate * duration;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                return buffer;
+            }
+
+            /**
+             * 1. 通常打鍵音（重厚な金属の打刻・クリップ音）
+             */
+            playKeyClack() {
+                if (!this.isInitialized) this.init();
+                const now = this.ctx.currentTime;
+
+                // 金属アタック
+                const clickOsc = this.ctx.createOscillator();
+                const clickGain = this.ctx.createGain();
+                clickOsc.type = this.level === 6 ? 'sawtooth' : 'triangle';
+                clickOsc.frequency.setValueAtTime(2400 + Math.random() * 800, now);
+                clickOsc.frequency.exponentialRampToValueAtTime(120, now + 0.04);
+
+                clickGain.gain.setValueAtTime(0.7 * this.volumeMultiplier, now);
+                clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+                clickOsc.connect(clickGain);
+                this.connectOutput(clickGain);
+                clickOsc.start(now);
+                clickOsc.stop(now + 0.045);
+
+                // 機械衝突ノイズ
+                const noiseNode = this.ctx.createBufferSource();
+                noiseNode.buffer = this.createNoiseBuffer(0.08);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1300 + (Math.random() * 400 - 200), now);
+                filter.Q.setValueAtTime(2.5, now);
+
+                const noiseGain = this.ctx.createGain();
+                noiseGain.gain.setValueAtTime(0.9 * this.volumeMultiplier, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+                noiseNode.connect(filter);
+                filter.connect(noiseGain);
+                this.connectOutput(noiseGain);
+                noiseNode.start(now);
+                noiseNode.stop(now + 0.08);
+
+                // 重低音の地響き (Thud)
+                const thudOsc = this.ctx.createOscillator();
+                const thudGain = this.ctx.createGain();
+                thudOsc.type = 'sine';
+                thudOsc.frequency.setValueAtTime(170 + Math.random() * 20, now);
+                thudOsc.frequency.exponentialRampToValueAtTime(35, now + 0.09);
+
+                thudGain.gain.setValueAtTime(1.2 * this.volumeMultiplier, now);
+                thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+                thudOsc.connect(thudGain);
+                this.connectOutput(thudGain);
+                thudOsc.start(now);
+                thudOsc.stop(now + 0.1);
+            }
+
+            /**
+             * 2. 改行（Enter）：クソデカチーン音 ＋ ガッシャン復帰
+             */
+            playCarriageReturnBell() {
+                if (!this.isInitialized) this.init();
+                const now = this.ctx.currentTime;
+
+                // 真鍮ベル倍音
+                const freqs = [2150, 4300, 6450, 8600];
+                const decays = [1.3, 0.9, 0.6, 0.4];
+                const amps = [0.85, 0.45, 0.3, 0.2];
+
+                freqs.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    const amp = amps[idx] * this.volumeMultiplier * 1.4;
+                    gain.gain.setValueAtTime(amp, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + decays[idx]);
+
+                    osc.connect(gain);
+                    this.connectOutput(gain);
+                    osc.start(now);
+                    osc.stop(now + decays[idx]);
+                });
+
+                // キャリッジ激突＆ラチェット復帰音
+                const slideNoise = this.ctx.createBufferSource();
+                slideNoise.buffer = this.createNoiseBuffer(0.3);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'highpass';
+                filter.frequency.setValueAtTime(2200, now + 0.04);
+
+                const slideGain = this.ctx.createGain();
+                slideGain.gain.setValueAtTime(0.001, now);
+                slideGain.gain.linearRampToValueAtTime(0.6 * this.volumeMultiplier, now + 0.08);
+                slideGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+                slideNoise.connect(filter);
+                filter.connect(slideGain);
+                this.connectOutput(slideGain);
+                slideNoise.start(now + 0.04);
+                slideNoise.stop(now + 0.35);
+            }
+
+            /**
+             * 3. スタンプ押印音（赤インク✕用）
+             */
+            playStampThud() {
+                if (!this.isInitialized) this.init();
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(30, now + 0.15);
+
+                gain.gain.setValueAtTime(1.4 * this.volumeMultiplier, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+                osc.connect(gain);
+                this.connectOutput(gain);
+                osc.start(now);
+                osc.stop(now + 0.16);
+            }
+
+            /**
+             * 4. ジャム復旧レバー音（ガチャコン！金属打撃）
+             */
+            playWrenchClank() {
+                if (!this.isInitialized) this.init();
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(650, now);
+                osc.frequency.exponentialRampToValueAtTime(120, now + 0.18);
+
+                gain.gain.setValueAtTime(1.1 * this.volumeMultiplier, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+                osc.connect(gain);
+                this.connectOutput(gain);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            }
+
+            /**
+             * 5. バックスペース（消去）
+             */
+            playBackspaceSound() {
+                if (!this.isInitialized) this.init();
+                const now = this.ctx.currentTime;
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = this.createNoiseBuffer(0.12);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(800, now);
+                filter.frequency.linearRampToValueAtTime(300, now + 0.1);
+                filter.Q.setValueAtTime(1.5, now);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.7 * this.volumeMultiplier, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                this.connectOutput(gain);
+                noise.start(now);
+                noise.stop(now + 0.13);
+            }
+
+            /**
+             * 6. 破棄（紙くず破り音）
+             */
+            playCrumpleSound() {
+                if (!this.isInitialized) this.init();
+                const now = this.ctx.currentTime;
+
+                for (let i = 0; i < 4; i++) {
+                    const offset = i * 0.12;
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = this.createNoiseBuffer(0.2);
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'highpass';
+                    filter.frequency.setValueAtTime(1200 + Math.random() * 1000, now + offset);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.4 * this.volumeMultiplier, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    this.connectOutput(gain);
+                    noise.start(now + offset);
+                    noise.stop(now + offset + 0.2);
+                }
+            }
+        }
+
+        // ================= アプリケーション状態 & DOM =================
+        const audio = new ObnoxiousAudioEngine();
+        const bodyRoot = document.getElementById('app-root');
+        const carriageAssembly = document.getElementById('carriage-assembly');
+        const paperElement = document.getElementById('paper-element');
+        const textarea = document.getElementById('typewriter-input');
+        const stampsContainer = document.getElementById('stamps-container');
+        const slider = document.getElementById('obnoxious-slider');
+        const levelDisplay = document.getElementById('level-display');
+        const lv6Badge = document.getElementById('lv6-badge');
+        const flashOverlay = document.getElementById('flash-overlay');
+        const charCounter = document.getElementById('char-counter');
+        const dateStamp = document.getElementById('current-date-stamp');
+        const banner = document.getElementById('audio-starter-banner');
+        const btnEnableAudio = document.getElementById('btn-enable-audio');
+
+        const ribbonBar = document.getElementById('ribbon-bar');
+        const ribbonText = document.getElementById('ribbon-text');
+        const btnReplaceRibbon = document.getElementById('btn-replace-ribbon');
+
+        const jammedAlert = document.getElementById('jammed-alert');
+        const btnUnjam = document.getElementById('btn-unjam');
+        const jamHitCounterSpan = document.getElementById('jam-hit-counter');
+
+        const btnSave = document.getElementById('btn-save');
+        const btnTear = document.getElementById('btn-tear');
+
+        const historyDrawer = document.getElementById('history-drawer');
+        const btnToggleHistory = document.getElementById('btn-toggle-history');
+        const btnCloseHistory = document.getElementById('btn-close-history');
+        const historyList = document.getElementById('history-list');
+        const savedCountBadge = document.getElementById('saved-count-badge');
+        const btnClearAllHistory = document.getElementById('btn-clear-all-history');
+
+        const dialogBox = document.getElementById('dialog-box');
+        const dialogTitle = document.getElementById('dialog-title');
+        const dialogDesc = document.getElementById('dialog-desc');
+        const dialogConfirm = document.getElementById('dialog-btn-confirm');
+        const dialogCancel = document.getElementById('dialog-btn-cancel');
+
+        // 日付スタンプ初期化
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        dateStamp.innerText = `${year}.${month}.${day} RECORD - DYPING WRITER`;
+
+        // LocalStorage キー
+        const CURRENT_DRAFT_KEY = 'dyping_writer_current_draft';
+        const HISTORY_STORAGE_KEY = 'dyping_writer_saved_history_list';
+
+        // 状態変数
+        let currentLevel = 4;
+        let ribbonLife = 200; // 200打鍵でインク切れ
+        const MAX_RIBBON_LIFE = 200;
+        let isJammed = false;
+        let jamHitsRemaining = 3;
+        let carriageStep = 0; // キャリッジ物理位置 (px)
+        const MAX_CARRIAGE_OFFSET = 180; // キャリッジが左に動く最大量
+
+        // 初期復元
+        const savedDraft = localStorage.getItem(CURRENT_DRAFT_KEY);
+        if (savedDraft !== null) {
+            textarea.value = savedDraft;
+        }
+
+        // 音声有効化ヘルパー
+        function ensureAudioStarted() {
+            audio.init();
+            if (banner) {
+                banner.style.display = 'none';
+            }
+        }
+
+        btnEnableAudio.addEventListener('click', () => {
+            ensureAudioStarted();
+            audio.playKeyClack();
+            textarea.focus();
+        });
+
+        // クソデカ度スライダー (1〜6)
+        function updateLevelDescription(val) {
+            currentLevel = val;
+            audio.setObnoxiousLevel(val);
+            if (val === 6) {
+                levelDisplay.innerText = 'Lv.6 限界突破・音割れ歪み爆音';
+                levelDisplay.className = 'font-mono text-xs font-black text-red-500 animate-pulse';
+                lv6Badge.classList.remove('hidden');
+            } else {
+                lv6Badge.classList.add('hidden');
+                levelDisplay.className = 'font-mono text-xs font-black text-amber-400';
+                const labels = {
+                    1: 'Lv1 (控えめ)',
+                    2: 'Lv2 (標準打刻)',
+                    3: 'Lv3 (迫力金属)',
+                    4: 'Lv4 (重圧打刻)',
+                    5: 'Lv5 (大砲級響打)'
+                };
+                levelDisplay.innerText = labels[val] || `Lv${val}`;
+            }
+        }
+
+        slider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            updateLevelDescription(val);
+            audio.playKeyClack();
+        });
+
+        // インクリボンの更新
+        function consumeRibbon() {
+            if (ribbonLife > 0) {
+                ribbonLife--;
+                const percent = Math.max(0, Math.round((ribbonLife / MAX_RIBBON_LIFE) * 100));
+                ribbonBar.style.width = `${percent}%`;
+                ribbonText.innerText = `${percent}%`;
+
+                // インクの濃淡をCSS変数に反映 (1.0 -> 0.18)
+                const opacity = Math.max(0.18, (ribbonLife / MAX_RIBBON_LIFE)).toFixed(2);
+                document.documentElement.style.setProperty('--ink-opacity', opacity);
+
+                if (ribbonLife < 40) {
+                    ribbonBar.classList.replace('bg-neutral-200', 'bg-red-500');
+                } else {
+                    ribbonBar.classList.replace('bg-red-500', 'bg-neutral-200');
+                }
+            }
+        }
+
+        // リボン新品交換
+        btnReplaceRibbon.addEventListener('click', () => {
+            ensureAudioStarted();
+            audio.playWrenchClank();
+            ribbonLife = MAX_RIBBON_LIFE;
+            ribbonBar.style.width = '100%';
+            ribbonText.innerText = '100%';
+            ribbonBar.classList.replace('bg-red-500', 'bg-neutral-200');
+            document.documentElement.style.setProperty('--ink-opacity', '1.0');
+            textarea.focus();
+        });
+
+        // 画面シェイク
+        function triggerScreenShake(isHeavy = false) {
+            bodyRoot.classList.remove('shake-light', 'shake-heavy', 'shake-ear-destroyer');
+            void bodyRoot.offsetWidth; // reflow
+
+            if (currentLevel === 6) {
+                bodyRoot.classList.add('shake-ear-destroyer');
+                flashOverlay.classList.remove('flash-effect');
+                void flashOverlay.offsetWidth;
+                flashOverlay.classList.add('flash-effect');
+            } else if (isHeavy) {
+                bodyRoot.classList.add('shake-heavy');
+                flashOverlay.classList.remove('flash-effect');
+                void flashOverlay.offsetWidth;
+                flashOverlay.classList.add('flash-effect');
+            } else {
+                bodyRoot.classList.add('shake-light');
+            }
+        }
+
+        // パーティクル演出
+        function spawnParticle(x, y, char) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.textContent = char || ['💥', '⚡', '✦', '·', '▮'][Math.floor(Math.random() * 5)];
+            p.style.left = `${x}px`;
+            p.style.top = `${y}px`;
+            p.style.color = Math.random() > 0.4 ? '#b91c1c' : '#262626';
+
+            const dx = (Math.random() - 0.5) * 160;
+            const dy = -40 - Math.random() * 90;
+            const rot = (Math.random() - 0.5) * 360;
+
+            p.style.setProperty('--dx', `${dx}px`);
+            p.style.setProperty('--dy', `${dy}px`);
+            p.style.setProperty('--rot', `${rot}deg`);
+
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 600);
+        }
+
+        // 赤インク「✕」スタンプ押印
+        function dropRedXStamp() {
+            audio.playStampThud();
+            triggerScreenShake(false);
+
+            const stamp = document.createElement('div');
+            stamp.className = 'typo-stamp';
+            stamp.innerText = '✕';
+            
+            // テキストエリア内のランダム〜カーソル想定位置
+            const rect = textarea.getBoundingClientRect();
+            const paperRect = paperElement.getBoundingClientRect();
+            const posX = Math.random() * (paperRect.width - 80) + 30;
+            const posY = Math.random() * (paperRect.height - 120) + 60;
+            const rot = (Math.random() * 40 - 20).toFixed(1);
+
+            stamp.style.left = `${posX}px`;
+            stamp.style.top = `${posY}px`;
+            stamp.style.setProperty('--stamp-rot', `${rot}deg`);
+
+            stampsContainer.appendChild(stamp);
+
+            // インク飛び散りパーティクル
+            for (let i = 0; i < 3; i++) {
+                spawnParticle(rect.left + posX, rect.top + posY, '🔴');
+            }
+        }
+
+        // キャリッジ送り（文字を打つたびに左へ物理移動）
+        function advanceCarriage() {
+            if (carriageStep < MAX_CARRIAGE_OFFSET) {
+                carriageStep += 3.5;
+                carriageAssembly.classList.remove('carriage-returning');
+                carriageAssembly.style.transform = `translateX(-${carriageStep}px)`;
+            }
+        }
+
+        // キャリッジ復帰（Enterキーで一気に元の位置へスライド）
+        function returnCarriage() {
+            carriageStep = 0;
+            carriageAssembly.classList.add('carriage-returning');
+            carriageAssembly.style.transform = `translateX(0px)`;
+        }
+
+        // ジャム発生トリガー
+        function triggerJam() {
+            isJammed = true;
+            jamHitsRemaining = 3;
+            jamHitCounterSpan.innerText = jamHitsRemaining;
+            jammedAlert.classList.remove('hidden');
+            audio.playWrenchClank();
+            triggerScreenShake(true);
+        }
+
+        // ジャム解消
+        function hitUnjam() {
+            ensureAudioStarted();
+            audio.playWrenchClank();
+            triggerScreenShake(false);
+            jamHitsRemaining--;
+            jamHitCounterSpan.innerText = jamHitsRemaining;
+
+            if (jamHitsRemaining <= 0) {
+                isJammed = false;
+                jammedAlert.classList.add('hidden');
+                textarea.focus();
+            }
+        }
+        btnUnjam.addEventListener('click', hitUnjam);
+
+        // キー入力イベント
+        textarea.addEventListener('keydown', (e) => {
+            ensureAudioStarted();
+
+            // ジャム中の入力ブロック
+            if (isJammed) {
+                e.preventDefault();
+                hitUnjam();
+                return;
+            }
+
+            // 確率でジャム発生（約1/90の確率）
+            if (Math.random() < 0.012 && textarea.value.length > 20) {
+                e.preventDefault();
+                triggerJam();
+                return;
+            }
+
+            const rect = textarea.getBoundingClientRect();
+            const spawnX = rect.left + 50 + Math.random() * (rect.width - 100);
+            const spawnY = rect.top + 80 + Math.random() * 120;
+
+            if (e.key === 'Enter') {
+                // 改行：クソデカチーン音＋キャリッジ物理復帰＋強震
+                audio.playCarriageReturnBell();
+                triggerScreenShake(true);
+                returnCarriage();
+                spawnParticle(spawnX, spawnY, '🔔');
+                spawnParticle(spawnX + 25, spawnY - 10, '✨');
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                // タイプミス消去：赤インク✕スタンプ押印＋バックギア音
+                dropRedXStamp();
+                audio.playBackspaceSound();
+            } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
+                // 通常打鍵（アルファベット・記号・数字）
+                audio.playKeyClack();
+                triggerScreenShake(false);
+                consumeRibbon();
+                advanceCarriage();
+
+                if (Math.random() > 0.65) {
+                    spawnParticle(spawnX, spawnY, e.key.toUpperCase());
+                }
+            }
+        });
+
+        // 入力時のローカル一時保存 & 打刻数カウント
+        textarea.addEventListener('input', () => {
+            localStorage.setItem(CURRENT_DRAFT_KEY, textarea.value);
+            updateCharCount();
+        });
+
+        function updateCharCount() {
+            const count = textarea.value.length;
+            charCounter.innerText = `${count} 打刻完了`;
+        }
+        updateCharCount();
+
+        // ================= ローカル保存機能（履歴リスト管理） =================
+        function getHistory() {
+            try {
+                return JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY)) || [];
+            } catch (err) {
+                return [];
+            }
+        }
+
+        function saveHistoryList(list) {
+            localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(list));
+            updateHistoryUI();
+        }
+
+        function updateHistoryUI() {
+            const list = getHistory();
+            savedCountBadge.innerText = list.length;
+            historyList.innerHTML = '';
+
+            if (list.length === 0) {
+                historyList.innerHTML = `
+                    <div class="text-center py-10 text-neutral-500 text-xs font-mono">
+                        保存された日記はまだありません。
+                    </div>
+                `;
+                return;
+            }
+
+            list.forEach((item, index) => {
+                const el = document.createElement('div');
+                el.className = 'p-3 bg-neutral-800/80 border border-neutral-700 rounded-xl flex flex-col gap-2 transition hover:border-amber-500/60';
+                el.innerHTML = `
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-bold text-amber-300 font-mono">#${index + 1} ${item.date}</span>
+                        <span class="text-[10px] text-neutral-400 font-mono">${item.chars}字</span>
+                    </div>
+                    <p class="text-xs text-neutral-300 line-clamp-2 font-mono whitespace-pre-wrap">${item.content.substring(0, 70)}...</p>
+                    <div class="flex items-center justify-end gap-2 pt-1 border-t border-neutral-700/60">
+                        <button data-action="load" data-idx="${index}" class="px-2 py-1 bg-amber-600 hover:bg-amber-500 text-black font-bold text-[10px] rounded transition">
+                            呼出
+                        </button>
+                        <button data-action="delete" data-idx="${index}" class="px-2 py-1 bg-neutral-700 hover:bg-red-800 text-neutral-200 text-[10px] rounded transition">
+                            削除
+                        </button>
+                    </div>
+                `;
+                historyList.appendChild(el);
+            });
+        }
+
+        // 保存ボタン（ファイル出力 ＋ アプリ内ローカル保存）
+        btnSave.addEventListener('click', () => {
+            ensureAudioStarted();
+            const content = textarea.value.trim();
+            if (!content) {
+                showDialog({
+                    icon: '⚠️',
+                    title: '本文が空です',
+                    desc: 'まだ文字が刻まれていません。キーボードを限界まで叩き込んでください。',
+                    confirmText: '了解',
+                    singleButton: true
+                });
+                return;
+            }
+
+            // 1. ローカル履歴に追記
+            const history = getHistory();
+            const nowTime = new Date();
+            const dateStr = `${nowTime.getFullYear()}/${nowTime.getMonth() + 1}/${nowTime.getDate()} ${String(nowTime.getHours()).padStart(2, '0')}:${String(nowTime.getMinutes()).padStart(2, '0')}`;
+            
+            history.unshift({
+                id: Date.now(),
+                date: dateStr,
+                content: textarea.value,
+                chars: textarea.value.length
+            });
+            saveHistoryList(history);
+
+            // 2. テキストファイル書き出し（ダウンロード）
+            const blob = new Blob([`【DYPING WRITER RECORD // ${dateStr}】\n\n${textarea.value}`], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `DypingWriter_${nowTime.toISOString().slice(0, 10)}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showDialog({
+                icon: '💾',
+                title: '保存完了',
+                desc: 'アプリ内ローカルストレージに永久保存され、テキストファイルも出力されました。',
+                confirmText: 'よし！',
+                singleButton: true
+            });
+        });
+
+        // 破棄ボタン（紙くずアニメーション＋クリア）
+        btnTear.addEventListener('click', () => {
+            ensureAudioStarted();
+            if (!textarea.value.trim()) {
+                return;
+            }
+
+            showDialog({
+                icon: '🔥',
+                title: '破棄しますか？',
+                desc: '現在打ち込まれている内容は粉々にクシャクシャにされ、白紙に戻ります。',
+                confirmText: '破棄する！',
+                cancelText: 'やめる',
+                onConfirm: () => {
+                    audio.playCrumpleSound();
+                    paperElement.classList.add('crumple-away');
+                    triggerScreenShake(true);
+
+                    setTimeout(() => {
+                        textarea.value = '';
+                        localStorage.removeItem(CURRENT_DRAFT_KEY);
+                        stampsContainer.innerHTML = '';
+                        returnCarriage();
+                        updateCharCount();
+                        paperElement.classList.remove('crumple-away');
+                        textarea.focus();
+                    }, 800);
+                }
+            });
+        });
+
+        // 履歴操作（呼出 / 削除）
+        historyList.addEventListener('click', (e) => {
+            const btn = e.target.closest('button');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const idx = parseInt(btn.dataset.idx);
+            const history = getHistory();
+
+            if (action === 'load') {
+                showDialog({
+                    icon: '📜',
+                    title: '日記を呼び出しますか？',
+                    desc: '現在入力中の内容は上書きされます。',
+                    confirmText: '呼び出す',
+                    cancelText: '戻る',
+                    onConfirm: () => {
+                        textarea.value = history[idx].content;
+                        localStorage.setItem(CURRENT_DRAFT_KEY, textarea.value);
+                        updateCharCount();
+                        historyDrawer.classList.add('translate-x-full');
+                        textarea.focus();
+                    }
+                });
+            } else if (action === 'delete') {
+                history.splice(idx, 1);
+                saveHistoryList(history);
+            }
+        });
+
+        // 履歴をすべて抹消
+        btnClearAllHistory.addEventListener('click', () => {
+            if (getHistory().length === 0) return;
+            showDialog({
+                icon: '🗑️',
+                title: '保存履歴の全消去',
+                desc: 'ローカルに保存されているすべての日記を削除します。復元はできません。',
+                confirmText: 'すべて抹消',
+                cancelText: 'キャンセル',
+                onConfirm: () => {
+                    saveHistoryList([]);
+                }
+            });
+        });
+
+        // ドロワー開閉
+        btnToggleHistory.addEventListener('click', () => {
+            updateHistoryUI();
+            historyDrawer.classList.remove('translate-x-full');
+        });
+        btnCloseHistory.addEventListener('click', () => {
+            historyDrawer.classList.add('translate-x-full');
+        });
+
+        // モーダルダイアログ制御
+        let onConfirmCallback = null;
+        function showDialog({ icon, title, desc, confirmText, cancelText, singleButton, onConfirm }) {
+            document.getElementById('dialog-icon').innerText = icon || '📜';
+            dialogTitle.innerText = title;
+            dialogDesc.innerText = desc;
+            dialogConfirm.innerText = confirmText || 'OK';
+            
+            if (singleButton) {
+                dialogCancel.classList.add('hidden');
+            } else {
+                dialogCancel.classList.remove('hidden');
+                dialogCancel.innerText = cancelText || 'キャンセル';
+            }
+
+            onConfirmCallback = onConfirm;
+            dialogBox.classList.remove('hidden');
+        }
+
+        dialogConfirm.addEventListener('click', () => {
+            dialogBox.classList.add('hidden');
+            if (onConfirmCallback) {
+                onConfirmCallback();
+                onConfirmCallback = null;
+            }
+        });
+
+        dialogCancel.addEventListener('click', () => {
+            dialogBox.classList.add('hidden');
+            onConfirmCallback = null;
+        });
+
+        // 初回クリックでの音声起動
+        window.addEventListener('click', () => {
+            ensureAudioStarted();
+        }, { once: true });
+
+        // 初期UIセットアップ
+        updateHistoryUI();
+        updateLevelDescription(4);
+    </script>
+</body>
+</html>
