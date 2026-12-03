@@ -1,0 +1,2 @@
+# dyping-writer
+バカのタイプライター
